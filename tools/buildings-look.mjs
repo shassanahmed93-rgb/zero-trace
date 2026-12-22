@@ -1,0 +1,21 @@
+const V = {
+  west:[[-52,1.9,45],[0,7,38]], east:[[30,1.9,48],[70,8,60]], hosp:[[63,1.9,-2],[80,8,5]], bank:[[-14,1.9,42],[-6,12,60]], banktall:[[-60,14,-6],[-6,34,70]],
+  uni:[[8,1.9,-42],[-1,9,-60]], masjid:[[-62,1.9,9],[-85,7,-1]], cinema:[[24,1.9,-50],[33,6,-36]], hide:[[-3,1.7,3.5],[6,2.2,-.6]], dhaba:[[9,1.7,44],[14,3,34]],
+  hideroad:[[1,1.7,-9],[5.5,2.4,0]], blade:[[21,4.5,43],[23,6.5,36]], bankroad:[[-30,1.9,45],[-6,8,58]], corner:[[-62,2.2,51],[-50,7,30]], oldside:[[-66,1.9,16],[-56,5,8]], unitop:[[0,26,-28],[0,18,-68]], cse:[[66,2,48],[84,8,66]], alley:[[0,2,34],[0,4,-10]],
+  old:[[-20,1.9,-45],[-12,5,-36]], shops:[[-24,1.7,41],[-32,3.5,36]], above:[[-95,95,120],[0,0,0]], roofs:[[-60,38,60],[-15,8,10]], yard:[[-3,1.7,-14],[-30,6,8]], far:[[40,1.9,47],[130,8,47]],
+};
+export default async ({ page, shot }) => {
+  await page.evaluate(() => { const c = ZT.ctx, T = ZT.THREE; c.manual = true; let has = 0; c.scene.traverse(o => { if (o.isDirectionalLight) has = 1; }); window.__own = !has;
+    if (!has) { const d = new T.DirectionalLight(0xffb070, 2.2); d.position.set(-80, 45, 60); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, far: 400 }); d.shadow.normalBias = .15; d.shadow.bias = -.0005; c.renderer.shadowMap.enabled = true; c.scene.add(d, new T.HemisphereLight(0x8fa4d8, 0x6a5040, 1.5)); c.scene.background = new T.Color(0xb08a80); c.scene.fog = new T.Fog(0xb08a80, 60, 330); }
+    console.warn(JSON.stringify(ZT.mods.buildings.stats)); });
+  if (process.env.DUSK) await page.evaluate(d => { ZT.ctx.weather?.set({ dusk: +d }, 0); ZT.run(.1); }, process.env.DUSK);
+  if (process.env.CHECK) console.log(await page.evaluate(() => { const T = ZT.THREE, out = [], zf = [], P = window.__plots || ZT.ctx.colliders.slice(0, 40); let nf = 0;
+    ZT.ctx.scene.traverse(m => { if (m.name !== 'batch:buildings') return; const p = m.geometry.attributes.position, n = m.geometry.attributes.normal, ix = m.geometry.index, B = new Map();
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y > .2 && y < 3.15) { let d = 99; for (const q of P) if (q.x0 !== undefined) d = Math.min(d, Math.max(q.x0 - x, x - q.x1, q.z0 - z, z - q.z1)); if (d > .2) out.push([x, y, z, d].map(v => +v.toFixed(2)).join()); } }
+      for (let t = 0; t < ix.count; t += 3) { const a = ix.getX(t), nx = n.getX(a), ny = n.getY(a), nz = n.getZ(a), ax = Math.abs(nx) > .999 ? 0 : Math.abs(ny) > .999 ? 1 : Math.abs(nz) > .999 ? 2 : -1; if (ax < 0) continue; const V = [0, 1, 2].map(k => { const v = ix.getX(t + k); return [p.getX(v), p.getY(v), p.getZ(v)]; }), u = (ax + 1) % 3, w = (ax + 2) % 3, pl = V[0][ax]; const tri = V.map(q => [q[u], q[w]]); const ar = Math.abs((tri[1][0] - tri[0][0]) * (tri[2][1] - tri[0][1]) - (tri[2][0] - tri[0][0]) * (tri[1][1] - tri[0][1])) / 2; if (ar < .01) continue; const s = [nx, ny, nz][ax] > 0; const key = ax + (s ? '+' : '-') + Math.round(pl * 100); if (!B.has(key)) B.set(key, []); B.get(key).push({ t, tri, c: [(tri[0][0] + tri[1][0] + tri[2][0]) / 3, (tri[0][1] + tri[1][1] + tri[2][1]) / 3], at: V[0], ar }); }
+      const inside = (c, T) => { let s = 0; for (let i = 0; i < 3; i++) { const a = T[i], b = T[(i + 1) % 3], k = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(k) < 1e-4) return false; if (!s) s = Math.sign(k); else if (Math.sign(k) !== s) return false; } return true; };
+      for (const [key, L] of B) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (inside(L[i].c, L[j].tri) || inside(L[j].c, L[i].tri)) { nf++; if (Math.min(L[i].ar, L[j].ar) > .02) zf.push(key + ' ' + L[i].at.map(v => v.toFixed(2)) + ' / ' + L[j].at.map(v => v.toFixed(2)) + ' a' + Math.min(L[i].ar, L[j].ar).toFixed(2)); } });
+    return 'OUT ' + out.length + '\n' + out.filter((_, i) => i % Math.ceil(out.length / 25) === 0).join('\n') + '\nZF ' + nf + '\n' + zf.filter((_, i) => i % Math.ceil(zf.length / 60) === 0).join('\n'); }));
+  const only = (process.env.V || Object.keys(V).join()).split(',');
+  for (const k of only) { await page.evaluate((p, a) => { ZT.cam(p, a); ZT.run(1 / 60); }, ...V[k]); await shot(k); console.log(await page.evaluate(() => { const i = ZT.ctx.renderer.info.render; return i.calls + ' calls ' + i.triangles; })); }
+};

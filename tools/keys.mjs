@@ -1,0 +1,10 @@
+// Real keyboard + sound + pause + ghost + bust; then a close look at the hideout hologram.
+export default async ({ page, shot }) => { const url = page.url().split('#')[0], K = page.keyboard, wait = ms => new Promise(r => setTimeout(r, ms)), G = f => page.evaluate(f); const ok = (n, v) => console.log(v ? 'ok  ' : 'FAIL', n, v === true || v === false ? '' : v);
+  await page.goto('about:blank'); await page.goto(url + '#x=1', { timeout: 60000 }); await page.waitForFunction('window.ZT&&ZT.ctx.state.ready', { timeout: 60000 }); await wait(900);
+  ok('loading screen gone', await G(() => document.getElementById('load').classList.contains('off')));
+  for (let i = 0; i < 40 && await G(() => ZT.ctx.state.mode !== 'ride'); i++) { await K.press('Space'); await wait(250); }
+  ok('real keys reach the ride', await G(() => ZT.ctx.state.mode === 'ride')); ok('ghost not fired by dialogue key', await G(() => !ZT.ctx.player.ghost.active));
+  await K.down('ArrowUp'); await wait(1500); const v = await G(() => ZT.ctx.player.speed); ok('accelerates m/s', v.toFixed(1)); await K.press('Space'); await wait(700); ok('ghost', await G(() => ZT.ctx.player.ghost.active && ZT.ctx.player.speed > 20)); await shot('ghost');
+  await K.press('KeyP'); const a = await G(() => ZT.ctx.player.pos.x); await wait(400); ok('pause holds', a === await G(() => ZT.ctx.player.pos.x)); await K.press('KeyP'); await K.up('ArrowUp'); ok('sound running', await G(() => ZT.ctx.audio?.ac?.state)); await K.press('KeyM'); ok('mute', await G(() => ZT.ctx.state.muted === true));
+  await G(() => { ZT.ctx.player.reset(20, 47, 1.57); ZT.ctx.state.trace = 130; }); await wait(700); ok('caught scene', await G(() => ZT.mods.game.view?.root.textContent.includes('Cyber Crime'))); await K.press('Space'); await wait(100); await K.press('Space'); await wait(300); ok('resumes in place', await G(() => ZT.ctx.state.mode === 'ride' && Math.abs(ZT.ctx.player.pos.x - 20) < 3 && ZT.ctx.state.trace < 40));
+  await G(() => { ZT.ctx.player.reset(.5, 13, Math.PI); }); await wait(900); await shot('vex'); };

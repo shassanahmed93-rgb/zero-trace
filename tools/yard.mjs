@@ -1,0 +1,1 @@
+export default async ({ page, shot }) => { await shot('w', [-8, 6, 17], [-28, 0, -6]); await shot('alley', [0, 1.7, 24], [-1.5, 2, 0]); await shot('above', [-90, 60, 90], [0, 0, 0]); await page.evaluate(() => { ZT.cam(null); ZT.ctx.player.reset(1, 14, Math.PI); }); await new Promise(r => setTimeout(r, 1500)); await shot('ride'); };

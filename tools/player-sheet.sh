@@ -1,0 +1,1 @@
+cd /c/Game/shots; for s in A:back:side:right:head B:front:face:ride:chase; do IFS=: read o a b c d <<< "$s"; magick montage player-$a.png player-$b.png player-$c.png player-$d.png -tile 2x2 -geometry 900x+0+0 player-$o.png; done

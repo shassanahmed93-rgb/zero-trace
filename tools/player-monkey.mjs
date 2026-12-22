@@ -1,0 +1,10 @@
+// 40 minutes of random keys against the real city's colliders and traffic: stuck, NaN, inside-wall and spin checks
+export default async ({ page }) => { console.log(await page.evaluate(() => {
+  const { ctx, mods } = ZT, sim = mods.player.sim, S = sim.S; ctx.manual = true; const oc = sim.onCrash; let crashes = 0; sim.onCrash = () => crashes++; let a = 11; const R = () => (a = a * 16807 % 2147483647) / 2147483647;
+  const boxes = ctx.colliders.filter(c => c.r === undefined && c.x1 - c.x0 > 1.6 && c.z1 - c.z0 > 1.6); let inp = {}, nan = 0, inside = 0, spin = 0; const stuck = [], seen = []; let lx = 0, lz = 0, far = 0; sim.reset(-40, 44, 1.57);
+  for (let f = 0; f < 60 * 2400; f++) { if (f % 24 === 0) { inp = { up: R() < .8, left: R() < .3, right: R() < .3 }; if (R() < .12) inp = { down: true, left: R() < .5 }; if (R() < .02) sim.startGhost(); } sim.advance(1 / 60, inp, true); if (![S.x, S.z, S.h, S.lean, S.pitch, S.y].every(isFinite)) nan++; if (Math.abs(S.yaw) > 4) spin++;
+    if (f % 10 === 0) for (const b of boxes) if (S.x > b.x0 && S.x < b.x1 && S.z > b.z0 && S.z < b.z1) { inside++; if (seen.length < 4) seen.push([S.x.toFixed(1), S.z.toFixed(1), JSON.stringify(b)]); }
+    far = Math.max(far, Math.hypot(S.x - lx, S.z - lz)); if (f % 900 === 899) { if (far < 1.5) stuck.push([+S.x.toFixed(1), +S.z.toFixed(1)]); lx = S.x; lz = S.z; far = 0; } }
+  // the wedge from the flat-out lap: only Up + a steering key, then a normal reverse
+  const esc = []; for (const k of ['left', 'right', 'back']) { sim.reset(-73, -2, 0); for (let i = 0; i < 120; i++) sim.advance(1 / 60, { up: true }, true); const x = S.x, z = S.z; for (let i = 0; i < 90; i++) sim.advance(1 / 60, k === 'back' ? { down: true } : { up: true, [k]: true }, true); for (let i = 0; i < 120; i++) sim.advance(1 / 60, { up: true, [k === 'back' ? 'left' : k]: i < 40 }, true); esc.push(k + ' ' + Math.hypot(S.x - x, S.z - z).toFixed(1)); }
+  sim.onCrash = oc; return JSON.stringify({ crashes, nan, inside, seen, spin, stuck15s: stuck, escape: esc }); })); };

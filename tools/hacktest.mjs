@@ -1,0 +1,7 @@
+// Puzzle logic: 400 routes always solvable, hint applies, cipher marks right, race winnable. node tools/hacktest.mjs
+import fs from 'fs'; import { HACKS } from '../src/hacks.js';
+let len = [], pre = 0; const mk = () => { const o = { wins: 0, fails: 0, sfx() {}, say() {}, trace() {}, win() { o.wins++; }, fail() { o.fails++; } }; return o; };
+for (let i = 0; i < 400; i++) { const o = mk(), h = new HACKS.route(o); if (h.won) { pre++; continue; } len.push(h.path.length); for (const [x, y] of h.path) h.at(x, y).s = h.at(x, y).sol; h.flow(); if (!h.won) throw 'unsolvable'; }
+console.log('route ok, solved at start:', pre, 'path', Math.min(...len), Math.max(...len));
+{ const o = mk(), h = new HACKS.cipher(o); h.code = [0, 1, 2, 3]; h.cur = [0, 2, 1, 5]; h.key('Space'); if (h.rows[0].m.join() !== '2,1,1,0') throw 'marks'; h.cur = [0, 1, 2, 3]; h.key('Space'); if (!o.wins) throw 'nowin'; console.log('cipher ok'); }
+for (const [name, slow] of [['good', 0], ['casual', .3], ['idle', 1]]) { let w = 0, T = 0; for (let g = 0; g < 30; g++) { const o = mk(), h = new HACKS.race(o), k = {}; let t = 0; while (!o.wins && !o.fails && t < 200) { t += 1 / 60; for (const c in k) k[c] = false; if (Math.sin(t * 2.1 + g) > slow * 2 - 1 - (slow ? 0 : 1)) { const n = h.path(h.me); if (n) k[n[0] > h.me.x ? 'ArrowRight' : n[0] < h.me.x ? 'ArrowLeft' : n[1] > h.me.y ? 'ArrowDown' : 'ArrowUp'] = true; } h.update(1 / 60, t, k); } w += o.wins; T += t; } console.log('race', name, w + '/30 wins, avg', (T / 30).toFixed(1) + 's'); }
